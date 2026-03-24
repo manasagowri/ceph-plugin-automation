@@ -1,0 +1,12 @@
+# Loaded automatically as the `case_config` fixture (basename matches test_thin_clone_scale.py).
+datastore_name: ds_snap_test_2
+datacenter: cephqe
+
+snapshot:
+  name_prefix: snap_
+
+clone:
+  name_prefix: clone_
+  index_start: 27
+  index_end: 30
+  target_pool_cell: nvme_test

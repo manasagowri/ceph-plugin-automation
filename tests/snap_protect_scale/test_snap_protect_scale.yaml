@@ -1,0 +1,12 @@
+# Loaded automatically as the `case_config` fixture (basename matches test_snap_protect_scale.py).
+datastore_name: ds_snap_test_2
+datacenter: cephqe
+
+snapshot:
+  name_prefix: snap_
+  index_start: 230
+  index_end: 257
+
+protect:
+  # Optional; quoted because of ':' and '[]' in XPath
+  toggle_xpath: "/html/body/app-root/div/app-datastore-snapshots/div[2]/app-protect-snapshot/clr-modal/div/div[2]/div[2]/div/div[2]/div/form/div/div/div[1]"

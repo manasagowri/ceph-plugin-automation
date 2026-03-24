@@ -1,0 +1,8 @@
+# Loaded automatically as the `case_config` fixture (basename matches test_delete_datastore.py).
+datastore_name: ds_scale_10gb_0
+
+# If omitted or null, datacenter comes from VSPHERE_DATACENTER / .env
+# datacenter: Datacenter
+
+# Set true for v8-style IBM Storage menu locator
+ibm_menu_v8: false

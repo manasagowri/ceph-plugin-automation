@@ -1,0 +1,30 @@
+esxi_server:
+    -   id: esxi1
+        ip-address: 10.70.33.127
+        hostname: ocsqe-virt07.lab.eng.blr.redhat.com
+        subnet-mask: 255.255.255.0
+        username: root
+        password: 1Esxi*help
+        nvme_tcp_adapter: vmhba64
+    -   id: esxi2
+        ip-address: 10.70.33.138
+        hostname: ocsqe-virt09.lab.eng.blr.redhat.com
+        subnet-mask: 255.255.255.0
+        username: root
+        password: 1Esxi*help
+        nvme_tcp_adapter: vmhba64
+
+vcenter:
+    -   id: vcenter1
+        url: https://10.70.47.209/ui/
+        username: administrator@vsphere.local
+        password: RedDr@gon1!
+        esxi_servers:
+            - esxi1
+            - esxi2
+
+ceph_dashboard:
+    -   id: ceph_1
+        url: https://10.70.44.28:8443/#/login
+        username: admin
+        password: admin123

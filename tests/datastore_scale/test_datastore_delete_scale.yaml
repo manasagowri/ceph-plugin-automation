@@ -1,0 +1,7 @@
+# Loaded automatically as the `case_config` fixture (basename matches test_datastore_delete_scale.py).
+datacenter: cephqe
+
+datastores:
+  name_prefix: ds_
+  index_start: 0
+  index_end: 20

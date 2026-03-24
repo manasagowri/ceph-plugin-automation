@@ -1,0 +1,13 @@
+# Loaded automatically as the `case_config` fixture (basename matches test_snapshot_scale.py).
+datastore_name: ds_snap_test_2
+datacenter: cephqe
+
+snapshot:
+  name_prefix: snap_
+  # Indices are like Python range: snapshots created for i in [index_start, index_end)
+  index_start: 18
+  index_end: 257
+
+  # Alternative: use count instead of index_end (starts at index_start or 1)
+  # count: 256
+  # index_start: 1

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import os
-import time
 
 import pytest
 from selenium.webdriver.common.by import By
@@ -81,8 +80,14 @@ def test_add_storage_system(vsphere_driver, settings, screenshot_dir, case_confi
     alias = require_str(case_config, "alias")
     management_ip = require_str(case_config, "management_ip")
     gateway_group = require_str(case_config, "gateway_group")
-    username = os.environ.get("PLUGIN_CLUSTER_USERNAME") or settings.plugin_cluster_username
-    password = os.environ.get("PLUGIN_CLUSTER_PASSWORD") or settings.plugin_cluster_password
+    username = (
+        (os.environ.get("PLUGIN_CLUSTER_USERNAME") or "").strip()
+        or settings.plugin_cluster_username
+    )
+    password = (
+        (os.environ.get("PLUGIN_CLUSTER_PASSWORD") or "").strip()
+        or settings.plugin_cluster_password
+    )
     if not username or not password:
         pytest.fail("Set PLUGIN_CLUSTER_USERNAME and PLUGIN_CLUSTER_PASSWORD in .env")
 
@@ -98,7 +103,6 @@ def test_add_storage_system(vsphere_driver, settings, screenshot_dir, case_confi
 
     _click_when_ready(driver, wait, S.ADD_STORAGE_SYSTEM_BTN)
     # Wizard opens in the same generic plugin iframe (not a separate modal host).
-    time.sleep(1)
 
     # Step 1 — Connect: URL / Username / Password → VALIDATE
     wait.until(EC.presence_of_element_located((By.XPATH, S.ADD_CLUSTER_MGMT_IP_INPUT)))

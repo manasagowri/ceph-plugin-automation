@@ -74,46 +74,70 @@ def _ensure_project_imports() -> None:
         sys.path.insert(0, root)
 
 
-def _create_driver(headless: bool):
+def _chrome_options(headless: bool):
+    import tempfile
+
     from selenium import webdriver
-    from selenium.webdriver.chrome.service import Service as ChromeService
 
     opts = webdriver.ChromeOptions()
     opts.add_argument("--ignore-certificate-errors")
     opts.add_argument("--ignore-ssl-errors")
+    # Unique profile avoids "user data directory is already in use".
+    opts.add_argument(f"--user-data-dir={tempfile.mkdtemp(prefix='plugin-discovery-chrome-')}")
     if headless:
         opts.add_argument("--headless=new")
         opts.add_argument("--disable-gpu")
         opts.add_argument("--window-size=1920,1080")
         opts.add_argument("--no-sandbox")
         opts.add_argument("--disable-dev-shm-usage")
+    return opts
 
-    # Prefer local chromedriver / Selenium Manager; fall back to webdriver-manager.
-    for candidate in (
-        "/opt/homebrew/bin/chromedriver",
-        "/usr/local/bin/chromedriver",
-        "chromedriver",
-    ):
+
+def _cached_chromedriver_paths() -> list[str]:
+    """Newest-first chromedriver binaries under ~/.wdm (no network)."""
+    home = Path.home() / ".wdm" / "drivers" / "chromedriver"
+    if not home.is_dir():
+        return []
+    found = sorted(home.rglob("chromedriver"), key=lambda p: p.stat().st_mtime, reverse=True)
+    return [str(p) for p in found if p.is_file()]
+
+
+def _create_driver(headless: bool):
+    from selenium import webdriver
+    from selenium.webdriver.chrome.service import Service as ChromeService
+
+    opts = _chrome_options(headless)
+    errors: list[str] = []
+
+    # Prefer version-matched cache, then Selenium Manager, then webdriver-manager.
+    for candidate in _cached_chromedriver_paths():
         try:
             return webdriver.Chrome(
                 service=ChromeService(executable_path=candidate),
                 options=opts,
             )
-        except Exception:
-            continue
+        except Exception as exc:
+            errors.append(f"{candidate}: {exc}")
+            opts = _chrome_options(headless)
 
     try:
         return webdriver.Chrome(options=opts)
     except Exception as primary:
+        errors.append(f"selenium-manager: {primary}")
         try:
             from webdriver_manager.chrome import ChromeDriverManager
 
+            opts = _chrome_options(headless)
             return webdriver.Chrome(
                 service=ChromeService(ChromeDriverManager().install()),
                 options=opts,
             )
-        except Exception:
-            raise primary
+        except Exception as wdm_exc:
+            errors.append(f"webdriver-manager: {wdm_exc}")
+            raise RuntimeError(
+                "Could not start Chrome WebDriver; tried cache/Selenium Manager/WDM. "
+                + " | ".join(errors[-3:])
+            ) from wdm_exc
 
 
 def _dismiss_notifications(driver) -> None:

@@ -1,0 +1,5 @@
+# tests/datastore/test_create_datastore.yaml
+storage_system_alias: lab-ceph-standalone
+pool_name: replica_pool
+datastore_name: ds_lifecycle_lab_0
+size_gb: 10

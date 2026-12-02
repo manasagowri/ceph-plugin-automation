@@ -21,9 +21,39 @@ class TestRunCreate(BaseModel):
     headless: bool = False
     selected_tests: Optional[dict] = Field(
         None,
-        description="Dict with optional 'test_ids' and optional 'marker'",
+        description=(
+            "Selection payload: "
+            "{'test_ids': ['...'], 'marker': null, "
+            "'overrides': {'<test_id>': {'datastore_name': '...'}}}. "
+            "overrides maps test IDs to per-result case_config dicts (Mode 1)."
+        ),
     )
     marker: Optional[str] = None
+
+
+def parse_case_config_overrides(
+    selected_tests: Optional[dict],
+    known_ids: set[str],
+) -> dict[str, dict]:
+    """
+    Validate selected_tests.overrides and return {test_id: override_dict}.
+
+    Raises ValueError on unknown test IDs or non-dict override values.
+    """
+    raw = (selected_tests or {}).get("overrides") or {}
+    if not isinstance(raw, dict):
+        raise ValueError("overrides must be a dict keyed by test ID")
+    unknown = [test_id for test_id in raw if test_id not in known_ids]
+    if unknown:
+        raise ValueError(
+            f"overrides reference unknown test IDs: {', '.join(sorted(unknown))}"
+        )
+    parsed: dict[str, dict] = {}
+    for test_id, value in raw.items():
+        if not isinstance(value, dict):
+            raise ValueError(f"override for test {test_id} must be a dict")
+        parsed[test_id] = value
+    return parsed
 
 
 class TestRunResponse(BaseModel):

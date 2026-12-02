@@ -17,7 +17,7 @@ from webdriver_manager.microsoft import EdgeChromiumDriverManager
 
 from src.auth import login_vsphere, login_vsphere_alt
 from src.config import Settings, get_settings
-from src.test_case_config import load_case_yaml_for_module
+from src.test_case_config import load_case_config_for_module
 
 log = logging.getLogger(__name__)
 
@@ -159,6 +159,8 @@ def _require_sibling_case_yaml(request: pytest.FixtureRequest) -> None:
     if not mod_file:
         return
     path = Path(mod_file)
+    if "unit" in path.parts:
+        return
     if path.name == "conftest.py" or not path.name.startswith("test_"):
         return
     yaml_path = path.with_suffix(".yaml")
@@ -168,5 +170,5 @@ def _require_sibling_case_yaml(request: pytest.FixtureRequest) -> None:
 
 @pytest.fixture
 def case_config(request: pytest.FixtureRequest) -> dict:
-    """YAML with the same basename as the test module (e.g. ``test_foo.py`` → ``test_foo.yaml``)."""
-    return load_case_yaml_for_module(request.module.__file__)
+    """Sibling YAML for the test module, merged with optional ``CASE_CONFIG_OVERRIDE`` file."""
+    return load_case_config_for_module(request.module.__file__)

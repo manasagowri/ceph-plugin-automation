@@ -49,10 +49,32 @@ export interface TestRunCreatePayload {
   };
 }
 
+/** One storage system from live plugin discovery. */
+export interface DiscoveredStorageSystem {
+  alias: string;
+  replica_pools: string[];
+}
+
+/** Mode 2 create payload for plugin lifecycle runs. */
+export interface LifecycleRunCreatePayload {
+  cluster_id: string;
+  browser: string;
+  headless: boolean;
+  datastore_count: number;
+  systems: DiscoveredStorageSystem[];
+}
+
+export const pluginDiscoveryAPI = {
+  storageSystems: () =>
+    api.post<DiscoveredStorageSystem[]>('/plugin-discovery/storage-systems'),
+};
+
 export const testRunsAPI = {
   list: (params?: any) => api.get('/test-runs', { params }),
   get: (id: string) => api.get(`/test-runs/${id}`),
   create: (data: TestRunCreatePayload) => api.post('/test-runs', data),
+  createLifecycle: (data: LifecycleRunCreatePayload) =>
+    api.post('/test-runs/lifecycle', data),
   stop: (id: string) => api.post(`/test-runs/${id}/stop`),
   results: (id: string) => api.get(`/test-runs/${id}/results`),
   log: (runId: string, resultId: string) =>

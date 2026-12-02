@@ -21,6 +21,8 @@ import {
   IconButton,
   LinearProgress,
   Paper,
+  Radio,
+  RadioGroup,
   Step,
   StepLabel,
   Stepper,
@@ -47,7 +49,13 @@ import {
   ExpandMore,
   ExpandLess,
 } from '@mui/icons-material';
-import { clustersAPI, testsAPI, testRunsAPI } from '../services/api';
+import {
+  clustersAPI,
+  testsAPI,
+  testRunsAPI,
+  pluginDiscoveryAPI,
+  DiscoveredStorageSystem,
+} from '../services/api';
 import CaseConfigForm, { parseYamlContent } from '../components/CaseConfigForm';
 import { LiveLogViewer } from '../components/LiveLogViewer';
 import { useSearchParams } from 'react-router-dom';
@@ -173,6 +181,15 @@ export default function TestRuns() {
   const [logViewerOpen, setLogViewerOpen] = useState(false);
   const [logViewerRun, setLogViewerRun] = useState<TestRun | null>(null);
 
+  // Mode 2 — plugin lifecycle
+  const [storageSystems, setStorageSystems] = useState<DiscoveredStorageSystem[]>([]);
+  const [selectedLifecycleAliases, setSelectedLifecycleAliases] = useState<string[]>([]);
+  const [datastoreCount, setDatastoreCount] = useState(1);
+  const [discoveringSystems, setDiscoveringSystems] = useState(false);
+  const [lifecycleSubmitting, setLifecycleSubmitting] = useState(false);
+  const [lifecycleBrowser, setLifecycleBrowser] = useState('chrome');
+  const [lifecycleHeadless, setLifecycleHeadless] = useState(false);
+
   // ─── Load data ──────────────────────────────────────────────────────────────
 
   const loadClusters = useCallback(async () => {
@@ -227,6 +244,13 @@ export default function TestRuns() {
     loadTests();
     loadTestRuns();
   }, [loadClusters, loadTests, loadTestRuns]);
+
+  // Clear Mode 2 discovery when cluster changes
+  useEffect(() => {
+    setStorageSystems([]);
+    setSelectedLifecycleAliases([]);
+    setDatastoreCount(1);
+  }, [selectedCluster?.id]);
 
   // Auto-refresh active runs
   useEffect(() => {
@@ -364,6 +388,89 @@ export default function TestRuns() {
       await loadTestRuns();
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to stop test run');
+    }
+  };
+
+  // ─── Mode 2 lifecycle ────────────────────────────────────────────────────────
+
+  const resetLifecyclePanel = () => {
+    setStorageSystems([]);
+    setSelectedLifecycleAliases([]);
+    setDatastoreCount(1);
+    setLifecycleBrowser('chrome');
+    setLifecycleHeadless(false);
+  };
+
+  const refreshStorageSystems = async () => {
+    setDiscoveringSystems(true);
+    setError(null);
+    try {
+      const res = await pluginDiscoveryAPI.storageSystems();
+      const systems: DiscoveredStorageSystem[] = res.data || [];
+      setStorageSystems(systems);
+      setSelectedLifecycleAliases((prev) =>
+        prev.filter((alias) => {
+          const sys = systems.find((s) => s.alias === alias);
+          return Boolean(sys && (sys.replica_pools?.length || 0) > 0);
+        })
+      );
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Failed to discover storage systems');
+      setStorageSystems([]);
+      setSelectedLifecycleAliases([]);
+    } finally {
+      setDiscoveringSystems(false);
+    }
+  };
+
+  const toggleLifecycleSystem = (alias: string) => {
+    setSelectedLifecycleAliases((prev) => {
+      const next = prev.includes(alias)
+        ? prev.filter((a) => a !== alias)
+        : [...prev, alias];
+      setDatastoreCount((n) => Math.max(n, next.length || 1));
+      return next;
+    });
+  };
+
+  const selectedLifecycleSystems = storageSystems.filter(
+    (s) => selectedLifecycleAliases.includes(s.alias)
+  );
+  const canRunLifecycle =
+    storageSystems.length > 0 &&
+    selectedLifecycleSystems.length > 0 &&
+    datastoreCount >= selectedLifecycleSystems.length &&
+    !lifecycleSubmitting &&
+    !discoveringSystems;
+
+  const handleLifecycleSubmit = async () => {
+    if (!selectedCluster || !canRunLifecycle) return;
+    setLifecycleSubmitting(true);
+    setError(null);
+    try {
+      await testRunsAPI.createLifecycle({
+        cluster_id: selectedCluster.id,
+        browser: lifecycleBrowser,
+        headless: lifecycleHeadless,
+        datastore_count: datastoreCount,
+        systems: selectedLifecycleSystems.map((s) => ({
+          alias: s.alias,
+          replica_pools: s.replica_pools || [],
+        })),
+      });
+      setActiveStep(0);
+      setSelectedCluster(null);
+      setSelectedTestIds([]);
+      setMarker('');
+      setSelectedBrowsers(['chrome']);
+      setHeadless(false);
+      setOverridesByTestId({});
+      resetLifecyclePanel();
+      await loadTestRuns();
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Failed to start lifecycle run');
+    } finally {
+      setLifecycleSubmitting(false);
     }
   };
 
@@ -627,6 +734,154 @@ export default function TestRuns() {
           )}
         </CardContent>
       </Card>
+
+      {/* ── Mode 2 — Run plugin lifecycle (after cluster selected) ── */}
+      {selectedCluster && (
+        <Card sx={{ mb: 4 }}>
+          <CardContent>
+            <Typography variant="h6" gutterBottom>
+              Run plugin lifecycle
+            </Typography>
+            <Typography variant="body2" color="text.secondary" mb={2}>
+              Mode 2 for <strong>{selectedCluster.name}</strong>: discover storage systems,
+              select systems with replica pools, then queue create → snapshot → protect → clone.
+            </Typography>
+
+            <Box display="flex" alignItems="center" gap={2} mb={2} flexWrap="wrap">
+              <Button
+                variant="outlined"
+                startIcon={
+                  discoveringSystems ? <CircularProgress size={16} /> : <Refresh />
+                }
+                onClick={refreshStorageSystems}
+                disabled={discoveringSystems}
+              >
+                {discoveringSystems ? 'Discovering…' : 'Refresh storage systems'}
+              </Button>
+              {storageSystems.length > 0 && (
+                <Typography variant="caption" color="text.secondary">
+                  {storageSystems.length} system(s) discovered
+                </Typography>
+              )}
+            </Box>
+
+            {storageSystems.length === 0 && !discoveringSystems ? (
+              <Alert severity="info" sx={{ mb: 2 }}>
+                No storage systems loaded. Click Refresh storage systems to discover from the live plugin.
+              </Alert>
+            ) : (
+              <FormControl component="fieldset" sx={{ mb: 2, display: 'block' }}>
+                <FormLabel component="legend">Storage systems</FormLabel>
+                <FormGroup>
+                  {storageSystems.map((sys) => {
+                    const hasPools = (sys.replica_pools?.length || 0) > 0;
+                    return (
+                      <FormControlLabel
+                        key={sys.alias}
+                        control={
+                          <Checkbox
+                            checked={selectedLifecycleAliases.includes(sys.alias)}
+                            onChange={() => toggleLifecycleSystem(sys.alias)}
+                            disabled={!hasPools || discoveringSystems}
+                            size="small"
+                          />
+                        }
+                        label={
+                          <Box>
+                            <Typography variant="body2" component="span">
+                              {sys.alias}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                              display="block"
+                            >
+                              {hasPools
+                                ? `Replica pools: ${sys.replica_pools.join(', ')}`
+                                : 'No replica pools — cannot select'}
+                            </Typography>
+                          </Box>
+                        }
+                      />
+                    );
+                  })}
+                </FormGroup>
+              </FormControl>
+            )}
+
+            <Grid container spacing={3} alignItems="center" mb={2}>
+              <Grid item xs={12} sm={4}>
+                <TextField
+                  type="number"
+                  label="Datastore count"
+                  size="small"
+                  fullWidth
+                  value={datastoreCount}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    if (Number.isNaN(n)) return;
+                    setDatastoreCount(
+                      Math.max(selectedLifecycleSystems.length || 1, Math.floor(n))
+                    );
+                  }}
+                  inputProps={{
+                    min: Math.max(1, selectedLifecycleSystems.length),
+                    step: 1,
+                  }}
+                  helperText={
+                    selectedLifecycleSystems.length > 0
+                      ? `Minimum ${selectedLifecycleSystems.length} (one per selected system)`
+                      : 'Select at least one system'
+                  }
+                />
+              </Grid>
+              <Grid item xs={12} sm={4}>
+                <FormControl component="fieldset">
+                  <FormLabel component="legend">Browser</FormLabel>
+                  <RadioGroup
+                    row
+                    value={lifecycleBrowser}
+                    onChange={(e) => setLifecycleBrowser(e.target.value)}
+                  >
+                    {BROWSERS.map((browser) => (
+                      <FormControlLabel
+                        key={browser}
+                        value={browser}
+                        control={<Radio size="small" />}
+                        label={browser.charAt(0).toUpperCase() + browser.slice(1)}
+                      />
+                    ))}
+                  </RadioGroup>
+                </FormControl>
+              </Grid>
+              <Grid item xs={12} sm={4}>
+                <FormLabel>Execution Mode</FormLabel>
+                <Box display="flex" alignItems="center" gap={2} mt={0.5}>
+                  <Typography variant="body2">Regular</Typography>
+                  <Switch
+                    checked={lifecycleHeadless}
+                    onChange={(e) => setLifecycleHeadless(e.target.checked)}
+                    size="small"
+                  />
+                  <Typography variant="body2">Headless</Typography>
+                </Box>
+              </Grid>
+            </Grid>
+
+            <Button
+              variant="contained"
+              color="primary"
+              startIcon={
+                lifecycleSubmitting ? <CircularProgress size={18} /> : <PlayArrow />
+              }
+              onClick={handleLifecycleSubmit}
+              disabled={!canRunLifecycle}
+            >
+              {lifecycleSubmitting ? 'Starting…' : 'Run lifecycle'}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Test Runs Table ── */}
       <Typography variant="h6" gutterBottom>Run History</Typography>

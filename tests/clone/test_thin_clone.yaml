@@ -1,0 +1,6 @@
+datastore_name: ds_lifecycle_lab_0
+snapshot:
+  name: snap_lifecycle_lab_0
+clone:
+  name: clone_lifecycle_lab_0
+  target_pool_cell: replica_pool

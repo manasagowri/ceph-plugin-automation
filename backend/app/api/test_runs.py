@@ -16,6 +16,7 @@ from app.models.test_run import TestRun, TestResult
 from app.models.test import Test
 from app.models.cluster import Cluster
 from app.schemas.test_run import (
+    LifecycleRunCreate,
     TestRunCreate,
     TestRunResponse,
     TestResultResponse,
@@ -23,6 +24,7 @@ from app.schemas.test_run import (
 )
 from app.services.test_executor import run_tests_background
 from app.services.lab_plan import PlanError, marker_matches, normalize_topology, topology_of
+from app.services.lifecycle_plan import plan_plugin_lifecycle, resolve_lifecycle_test_ids
 
 router = APIRouter()
 settings = Settings()
@@ -163,6 +165,94 @@ async def create_test_run(
 
     # Return the first run (or all if multiple browsers selected)
     return created_runs[0]
+
+
+@router.post("/lifecycle", response_model=TestRunResponse, status_code=status.HTTP_201_CREATED)
+async def create_lifecycle_test_run(
+    body: LifecycleRunCreate,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Mode 2: plan and queue a plugin lifecycle run across selected systems.
+
+    Resolves catalog tests by path, calls plan_plugin_lifecycle, and creates
+    ordered TestResult rows with per-step case_config_override.
+    """
+    cluster_result = await db.execute(
+        select(Cluster).where(Cluster.id == body.cluster_id)
+    )
+    cluster = cluster_result.scalar_one_or_none()
+    if not cluster:
+        raise HTTPException(status_code=404, detail="Cluster not found")
+    if cluster.deployment_status != "ready":
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cluster is not ready for testing (status: {cluster.deployment_status})",
+        )
+    if normalize_topology(cluster.cluster_type) != "standalone":
+        raise HTTPException(
+            status_code=400,
+            detail="Lifecycle runs require a standalone cluster",
+        )
+
+    n = body.datastore_count
+    systems = [
+        {"alias": s.alias, "replica_pools": list(s.replica_pools)}
+        for s in body.systems
+    ]
+    if n < len(systems):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Datastore count {n} must be at least the number of systems ({len(systems)})"
+            ),
+        )
+
+    catalog_result = await db.execute(select(Test))
+    catalog = list(catalog_result.scalars().all())
+    try:
+        test_ids_by_key = resolve_lifecycle_test_ids(catalog)
+        steps = plan_plugin_lifecycle(systems, n, test_ids_by_key)
+    except PlanError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    browser = body.browser.strip()
+    if not browser:
+        raise HTTPException(status_code=400, detail="No valid browser specified")
+
+    test_run = TestRun(
+        cluster_id=body.cluster_id,
+        browser=browser,
+        headless=body.headless,
+        selected_tests={
+            "mode": "lifecycle",
+            "datastore_count": n,
+            "systems": systems,
+        },
+        total_tests=len(steps),
+        status="queued",
+    )
+    db.add(test_run)
+    await db.flush()
+
+    # Preserve planner queue order via insertion order of TestResult rows.
+    for step in steps:
+        db.add(
+            TestResult(
+                test_run_id=test_run.id,
+                test_id=step.test_id,
+                status="pending",
+                case_config_override=step.case_config_override,
+            )
+        )
+
+    await db.commit()
+    await db.refresh(test_run)
+    background_tasks.add_task(run_tests_background, test_run.id)
+    return test_run
 
 
 @router.get("", response_model=List[TestRunResponse])

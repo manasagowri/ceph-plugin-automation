@@ -31,6 +31,25 @@ class TestRunCreate(BaseModel):
     marker: Optional[str] = None
 
 
+class LifecycleSystemInput(BaseModel):
+    """One storage system selected for a Mode 2 lifecycle run."""
+    alias: str
+    replica_pools: list[str] = Field(default_factory=list)
+
+
+class LifecycleRunCreate(BaseModel):
+    """Schema for creating a Mode 2 plugin lifecycle test run."""
+    cluster_id: str
+    browser: str = Field(..., description="Browser to use: chrome, firefox, or edge")
+    headless: bool = False
+    datastore_count: int = Field(..., ge=0, description="Total datastores to create across systems")
+    systems: list[LifecycleSystemInput] = Field(
+        ...,
+        min_length=1,
+        description="Selected storage systems with replica pools",
+    )
+
+
 def parse_case_config_overrides(
     selected_tests: Optional[dict],
     known_ids: set[str],

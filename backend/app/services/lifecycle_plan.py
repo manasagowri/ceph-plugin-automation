@@ -4,9 +4,17 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Iterable
 
 from app.services.lab_plan import PlanError
+
+# Catalog keys → pytest file path suffixes (Test.file_path may include ::func).
+LIFECYCLE_TEST_PATHS: dict[str, str] = {
+    "create_datastore": "tests/datastore/test_create_datastore.py",
+    "snapshot_lifecycle": "tests/snapshot/test_snapshot_lifecycle.py",
+    "protect_snapshot": "tests/snapshot/test_protect_snapshot.py",
+    "thin_clone": "tests/clone/test_thin_clone.py",
+}
 
 
 @dataclass(frozen=True)
@@ -18,6 +26,27 @@ class LifecycleStep:
 
 def _sanitize_alias(alias: str) -> str:
     return re.sub(r"[^a-zA-Z0-9]+", "_", alias).strip("_").lower()
+
+
+def resolve_lifecycle_test_ids(catalog: Iterable[Any]) -> dict[str, str]:
+    """
+    Map lifecycle planner keys to catalog test IDs by file path suffix.
+
+    Raises ValueError if any required module is missing from the catalog.
+    """
+    resolved: dict[str, str] = {}
+    tests = list(catalog)
+    for key, suffix in LIFECYCLE_TEST_PATHS.items():
+        match = None
+        for test in tests:
+            py_path = (getattr(test, "file_path", None) or "").split("::", 1)[0]
+            if py_path.endswith(suffix):
+                match = test
+                break
+        if match is None:
+            raise ValueError(f"Catalog missing lifecycle test ending with {suffix}")
+        resolved[key] = match.id
+    return resolved
 
 
 def plan_plugin_lifecycle(

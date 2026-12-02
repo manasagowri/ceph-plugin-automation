@@ -99,6 +99,7 @@ async def run_tests_background(test_run_id: str):
                 select(TestResult)
                 .where(TestResult.test_run_id == test_run_id)
                 .options(selectinload(TestResult.test))
+                .order_by(TestResult.sequence)
             )
             test_results = result.scalars().all()
 
@@ -148,9 +149,15 @@ async def _skip_remaining_pending(test_run_id: str, run_log: TestRunLogger) -> N
             tr.status = "skipped"
             tr.error_message = "Skipped after earlier failure"
         if pending:
+            skipped_count = len(pending)
+            run = await db.get(TestRun, test_run_id)
+            if run:
+                # Count skipped toward completed so UI progress reaches total
+                # (passed/failed stay accurate — skipped are neither).
+                run.completed_tests = (run.completed_tests or 0) + skipped_count
             await db.commit()
             run_log.warn(
-                f"Stop-on-fail: skipped {len(pending)} remaining pending test(s)"
+                f"Stop-on-fail: skipped {skipped_count} remaining pending test(s)"
             )
 
 

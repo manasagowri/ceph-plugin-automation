@@ -64,3 +64,18 @@ def test_thin_clone_uses_first_pool_when_only_one():
     )
     thin = [s for s in steps if s.test_key == "thin_clone"][0]
     assert thin.case_config_override["clone"]["target_pool_cell"] == "only"
+
+
+def test_thin_clone_snapshot_name_matches_lifecycle_snap():
+    steps = plan_plugin_lifecycle(
+        [{"alias": "Sys A", "replica_pools": ["p1"]}],
+        1,
+        TEST_IDS,
+    )
+    by_key = {s.test_key: s for s in steps}
+    snap_name = by_key["snapshot_lifecycle"].case_config_override["snapshot"]["name"]
+    protect_name = by_key["protect_snapshot"].case_config_override["snapshot"]["name"]
+    thin_name = by_key["thin_clone"].case_config_override["snapshot"]["name"]
+    assert snap_name == "snap_lifecycle_sys_a_0"
+    assert protect_name == snap_name
+    assert thin_name == snap_name

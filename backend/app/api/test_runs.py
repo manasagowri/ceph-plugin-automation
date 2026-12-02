@@ -144,11 +144,12 @@ async def create_test_run(
         db.add(test_run)
         await db.flush()  # get the ID before creating results
 
-        # Create a TestResult placeholder per test
-        for test in tests:
+        # Create a TestResult placeholder per test (stable sequence for execution order)
+        for seq, test in enumerate(tests):
             test_result = TestResult(
                 test_run_id=test_run.id,
                 test_id=test.id,
+                sequence=seq,
                 status="pending",
                 case_config_override=overrides.get(test.id) or None,
             )
@@ -238,12 +239,13 @@ async def create_lifecycle_test_run(
     db.add(test_run)
     await db.flush()
 
-    # Preserve planner queue order via insertion order of TestResult rows.
-    for step in steps:
+    # Preserve planner queue order via explicit sequence on TestResult rows.
+    for seq, step in enumerate(steps):
         db.add(
             TestResult(
                 test_run_id=test_run.id,
                 test_id=step.test_id,
+                sequence=seq,
                 status="pending",
                 case_config_override=step.case_config_override,
             )
@@ -285,6 +287,7 @@ async def get_test_results(test_run_id: str, db: AsyncSession = Depends(get_db))
         select(TestResult)
         .where(TestResult.test_run_id == test_run_id)
         .options(selectinload(TestResult.test))
+        .order_by(TestResult.sequence)
     )
     return result.scalars().all()
 

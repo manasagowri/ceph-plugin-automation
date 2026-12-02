@@ -117,6 +117,7 @@ def plan_plugin_lifecycle(
                     test_id=test_ids_by_key["thin_clone"],
                     case_config_override={
                         "datastore_name": ds_name,
+                        "snapshot": {"name": snap_name},
                         "clone": {
                             "name": clone_name,
                             "target_pool_cell": target_pool,

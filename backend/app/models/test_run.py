@@ -42,6 +42,7 @@ class TestResult(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     test_run_id: Mapped[str] = mapped_column(String, ForeignKey("test_runs.id"), nullable=False)
     test_id: Mapped[str] = mapped_column(String, ForeignKey("tests.id"), nullable=False)
+    sequence: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     status: Mapped[str] = mapped_column(String(50), default="pending")  # pending, running, passed, failed, skipped
     duration_seconds: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

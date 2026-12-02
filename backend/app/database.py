@@ -55,6 +55,7 @@ _VM_BATCH_COLUMNS = {
 
 _TEST_RESULT_COLUMNS = {
     "case_config_override": "JSON",
+    "sequence": "INTEGER DEFAULT 0",
 }
 
 

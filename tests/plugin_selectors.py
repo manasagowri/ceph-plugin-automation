@@ -14,6 +14,7 @@ STORAGE_ARIA = "//button[@aria-label='Storage']"
 CONFIGURE = "//button[text()='Configure']"
 
 # Plugin shell (Menu → IBM Storage Ceph)
+PRODUCT_MENU_BTN = "//button[contains(@aria-label,'Menu')]"
 IBM_STORAGE_CEPH_MENU = "//a[normalize-space()='IBM Storage Ceph']"
 
 # ── Datastore Snapshots (plugin iframe; seeds verified on prior scale runs) ───
@@ -76,6 +77,12 @@ ADD_CLUSTER_GATEWAY_GROUP_INPUT = (
 # Live step-1 primary action is VALIDATE (not Save). Broader match covers later steps.
 ADD_CLUSTER_SAVE_BTN = (
     "//button[normalize-space()='VALIDATE' or normalize-space()='FINISH' "
+    "or normalize-space()='ADD']"
+)
+ADD_CLUSTER_VALIDATE_BTN = "//button[normalize-space()='VALIDATE']"
+ADD_CLUSTER_NEXT_BTN = "//button[normalize-space()='NEXT' or normalize-space()='Next']"
+ADD_CLUSTER_FINISH_BTN = (
+    "//button[normalize-space()='FINISH' or normalize-space()='Finish' "
     "or normalize-space()='ADD']"
 )
 ADD_CLUSTER_CANCEL_BTN = (

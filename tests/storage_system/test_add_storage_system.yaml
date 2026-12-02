@@ -1,0 +1,4 @@
+# tests/storage_system/test_add_storage_system.yaml
+alias: lab-ceph-standalone
+management_ip: 172.16.200.51
+gateway_group: gw_group1

@@ -34,6 +34,9 @@ class Settings:
     # Optional alternate account (e.g. datastore scale delete tests)
     alt_username: str | None
     alt_password: str | None
+    # Ceph cluster credentials for Add Storage System wizard
+    plugin_cluster_username: str | None
+    plugin_cluster_password: str | None
 
 
 def get_settings() -> Settings:
@@ -59,6 +62,8 @@ def get_settings() -> Settings:
 
     alt_u = os.environ.get("VSPHERE_ALT_USERNAME", "").strip() or None
     alt_p = os.environ.get("VSPHERE_ALT_PASSWORD", "").strip() or None
+    plugin_u = os.environ.get("PLUGIN_CLUSTER_USERNAME", "").strip() or None
+    plugin_p = os.environ.get("PLUGIN_CLUSTER_PASSWORD", "").strip() or None
 
     return Settings(
         vsphere_url=url,
@@ -70,4 +75,6 @@ def get_settings() -> Settings:
         login_timeout_s=login_timeout_s,
         alt_username=alt_u,
         alt_password=alt_p,
+        plugin_cluster_username=plugin_u,
+        plugin_cluster_password=plugin_p,
     )

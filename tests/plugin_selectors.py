@@ -125,3 +125,62 @@ POOL_TYPE_ERASURE_XPATH = (
     "//clr-dg-cell[contains(translate(., 'ERASURE', 'erasure'), 'erasure') "
     "or contains(., 'Erasure')]"
 )
+
+# ── Location awareness (Add / Edit / Detail / Create Datastore) ───────────────
+# Seeded for stretch/location UI; refine against a live location-aware plugin build.
+EDIT_STORAGE_SYSTEM_BTN = (
+    "//button[normalize-space()='EDIT' or normalize-space()='Edit' "
+    "or contains(@aria-label,'Edit')]"
+)
+ADD_CLUSTER_LOCATION_SELECT = (
+    "//select[@name='location' or @formcontrolname='location']"
+    " | //clr-select[@formcontrolname='location']//select"
+    " | //*[@formcontrolname='location' or @name='location']"
+    "[self::select or self::input or contains(@class,'clr-select') "
+    "or contains(@class,'dropdown')]"
+)
+ADD_CLUSTER_LOCATION_CLEAR_BTN = (
+    "//button[contains(@aria-label,'Clear') and "
+    "(contains(@aria-label,'ocation') or contains(.,'Clear'))]"
+    " | //button[normalize-space()='Clear' or normalize-space()='CLEAR']"
+    " | //*[@formcontrolname='location']/following::button[contains(.,'Clear')][1]"
+)
+
+
+def location_option(location: str) -> str:
+    """Option / dropdown item for a Ceph location name."""
+    return (
+        f"//option[normalize-space()='{location}']"
+        f" | //button[normalize-space()='{location}']"
+        f" | //*[@role='option' and normalize-space()='{location}']"
+        f" | //clr-dropdown-menu//*[normalize-space()='{location}']"
+    )
+
+
+def cluster_detail_location(location: str | None = None) -> str:
+    """Cluster detail view location label or value."""
+    if location:
+        return (
+            "//*[contains(translate(normalize-space(.),'LOCATION','location'),'location')]"
+            f"/following::*[contains(normalize-space(.),'{location}')][1]"
+            f" | //*[contains(@class,'location') and contains(.,'{location}')]"
+            f" | //clr-dg-cell[contains(.,'{location}')]"
+        )
+    return (
+        "//*[contains(translate(normalize-space(.),'LOCATION','location'),'location')]"
+        " | //*[contains(@class,'location') or @formcontrolname='location']"
+    )
+
+
+CREATE_DATASTORE_LOCATION_FIELD = (
+    "//*[contains(@formcontrolname,'location') or @name='location' "
+    "or contains(@aria-label,'Location') or contains(normalize-space(.),'Location')]"
+    "[self::input or self::select or self::span or self::div or self::label "
+    "or contains(@class,'clr-form') or contains(@class,'readonly')]"
+)
+CREATE_DATASTORE_LOCATION_READONLY = (
+    "//input[(@name='location' or @formcontrolname='location') and (@readonly or @disabled)]"
+    " | //*[@formcontrolname='location' and (@aria-readonly='true' or @aria-disabled='true')]"
+    " | //*[contains(@class,'location') and (contains(@class,'readonly') "
+    "or contains(@class,'disabled'))]"
+)

@@ -40,11 +40,15 @@ Cases are in `test-plans/plugin-dashboard-redesign-test-plan.md`.
 
 Cases are in `test-plans/location-awareness-test-plan.md`. Mark these `topology("stretch")`.
 
-- Set a location while adding a cluster
-- Change the location of an existing cluster
-- Create a stretched datastore that inherits the location
-- Snapshot and delete that datastore
-- Create an ordinary datastore when the cluster has no location
+| Module | What it covers |
+| --- | --- |
+| `tests/location/test_add_cluster_location.py` | **Implemented** — Set a location while adding a cluster (UI + Ceph gateway list) |
+| `tests/location/test_edit_cluster_location.py` | **Implemented** — Change / clear location on an existing cluster |
+| `tests/location/test_create_stretched_datastore.py` | **Implemented** — Create a stretched datastore that inherits location (namespace tags) |
+| `tests/location/test_stretched_datastore_lifecycle.py` | **Implemented** — Snapshot and delete that datastore; namespaces removed |
+| `tests/location/test_create_datastore_no_location.py` | **Implemented** — Ordinary datastore when the cluster has no location |
+
+ESXi mount checks at site-a/site-b are deferred.
 
 ## SRA, consistency-group mirror
 

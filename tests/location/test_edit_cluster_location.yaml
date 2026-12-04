@@ -1,0 +1,5 @@
+alias: lab-ceph-stretch-a
+from_location: site-a
+to_location: site-b
+admin_ip: 172.16.200.51
+clear_after: true

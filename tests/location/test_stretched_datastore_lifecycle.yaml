@@ -1,0 +1,6 @@
+datastore_name: ds_stretch_site_a
+admin_ip: 172.16.200.51
+namespace_wait_s: 20
+ibm_menu_v8: false
+snapshot:
+  name: snap_stretch_site_a

@@ -1,0 +1,5 @@
+alias: lab-ceph-stretch-a
+management_ip: 172.16.200.51
+gateway_group: site-a
+location: site-a
+admin_ip: 172.16.200.51

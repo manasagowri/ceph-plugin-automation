@@ -1,0 +1,7 @@
+storage_system_alias: lab-ceph-stretch-a
+pool_name: replica_pool_1
+datastore_name: ds_stretch_site_a
+size_gb: "10"
+expected_location: site-a
+admin_ip: 172.16.200.51
+namespace_wait_s: 15

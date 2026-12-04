@@ -1,0 +1,6 @@
+storage_system_alias: lab-ceph-stretch-noloc
+pool_name: replica_pool_1
+datastore_name: ds_stretch_noloc
+size_gb: "10"
+admin_ip: 172.16.200.51
+namespace_wait_s: 15

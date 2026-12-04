@@ -1,0 +1,5 @@
+# tests/storage_system/test_add_storage_system.yaml
+alias: lab-ceph-standalone
+management_ip: 172.16.200.51
+# Must match the NVMe gateway group shown in the Add Storage System wizard.
+gateway_group: grp1

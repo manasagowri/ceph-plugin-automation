@@ -1,0 +1,5 @@
+datastore_name: ds_lifecycle_lab_0
+snapshot:
+  name: snap_lifecycle_lab_0
+protect:
+  toggle_xpath: null   # optional override; default from plugin_selectors

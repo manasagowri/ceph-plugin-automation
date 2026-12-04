@@ -1,0 +1,8 @@
+# Loaded automatically as the `case_config` fixture (basename matches test_snapshot_lifecycle.py).
+datastore_name: ds_lifecycle_lab_0
+
+snapshot:
+  name: snap_lifecycle_lab_0
+  # Mode 1 default: create → revert → delete. Mode 2 planner overrides to false
+  # so the snap remains for protect_snapshot / thin_clone.
+  delete_after: true
